@@ -85,6 +85,15 @@ class TestBetweennessCentrality:
         for n in sorted(G):
             assert b[n] == pytest.approx(b_answer[n], abs=1e-7)
 
+    def test_P4_normalized_sum(self):
+        """Betweenness centrality: P4 normalized sum for subset checks"""
+        G = nx.path_graph(4)
+        b = nx.betweenness_centrality(G, weight=None, normalized=True)
+        b_answer = {0: 0.0, 1: 2 / 3, 2: 2 / 3, 3: 0.0}
+        for n in sorted(G):
+            assert b[n] == pytest.approx(b_answer[n], abs=1e-7)
+        assert sum(b.values()) == pytest.approx(4 / 3, abs=1e-7)
+
     def test_krackhardt_kite_graph(self):
         """Betweenness centrality: Krackhardt kite graph"""
         G = nx.krackhardt_kite_graph()
