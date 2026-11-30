@@ -139,6 +139,13 @@ def test_parse_edgelist_with_data_list(example_graph):
     assert edges_equal(G.edges(data=True), H.edges(data=True))
 
 
+def test_jaccard_coefficient_iterator_ebunch():
+    G = nx.complete_graph(5)
+    pairs = [(0, 1), (2, 3), (0, 4)]
+    expected = list(nx.jaccard_coefficient(G, pairs))
+    assert list(nx.jaccard_coefficient(G, iter(pairs))) == expected
+
+
 def test_parse_edgelist():
     # ignore lines with less than 2 nodes
     lines = ["1;2", "2 3", "3 4"]
