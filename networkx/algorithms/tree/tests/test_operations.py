@@ -17,6 +17,15 @@ def test_empty_sequence():
     T = nx.join_trees([])
     assert len(T) == 1
     assert T.number_of_edges() == 0
+    assert list(T) == [0]
+
+    custom_root = nx.join_trees([], first_label=10)
+    assert list(custom_root) == [10]
+    assert custom_root.number_of_edges() == 0
+
+    joined = nx.join_trees([(custom_root, 10)], first_label=20)
+    assert set(joined.nodes()) == {20, 21}
+    assert edges_equal(joined.edges(), [(20, 21)])
 
 
 def test_single():

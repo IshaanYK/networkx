@@ -69,7 +69,9 @@ def join_trees(rooted_trees, *, label_attribute=None, first_label=0):
 
     """
     if not rooted_trees:
-        return nx.empty_graph(1)
+        G = nx.empty_graph(0)
+        G.add_node(first_label)
+        return G
 
     # Unzip the zipped list of (tree, root) pairs.
     trees, roots = zip(*rooted_trees)
