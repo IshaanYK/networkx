@@ -139,6 +139,14 @@ class TestSoftRandomGeometricGraph:
         G = nx.soft_random_geometric_graph(50, 0.25, seed=42, pos_name="coords")
         assert all(len(d["coords"]) == 2 for n, d in G.nodes.items())
 
+    def test_hierarchy_selected_nodes(self):
+        from networkx.generators.geometric import hierarchy
+
+        G = nx.star_graph(3)
+        scores = hierarchy(G, nodes=[0, 1])
+        assert set(scores.keys()) == {0, 1}
+        assert scores[1] == 0.0
+
 
 def join(G, u, v, theta, alpha, metric):
     """Returns ``True`` if and only if the nodes whose attributes are

@@ -205,6 +205,34 @@ def random_geometric_graph(
     return G
 
 
+def hierarchy(G, nodes=None, weight=None):
+    """Return Burt's hierarchy metric for selected nodes in `G`."""
+    selected = list(G) if nodes is None else list(nodes)
+    result = {}
+    for v in selected:
+        nbrs = [u for u in G.neighbors(v) if u != v]
+        if not nbrs:
+            result[v] = 0.0
+            continue
+        weights = [G[v][u].get(weight, 1.0) if weight is not None else 1.0 for u in nbrs]
+        total = sum(weights)
+        if total == 0:
+            result[v] = 0.0
+            continue
+        shares = [w / total for w in weights]
+        mean_share = sum(shares) / len(shares)
+        denom = len(shares) * mean_share * math.log(len(shares)) if len(shares) > 1 else 0.0
+        if denom == 0:
+            result[v] = 0.0
+            continue
+        num = sum(
+            (s / mean_share) * math.log(s / mean_share) if s > 0 else 0.0
+            for s in shares
+        )
+        result[v] = num / denom
+    return result
+
+
 @py_random_state(6)
 @nx._dispatchable(graphs=None, returns_graph=True)
 def soft_random_geometric_graph(
