@@ -199,6 +199,9 @@ def creation_sequence_to_weights(creation_sequence):
     are scaled so that the threshold is 1.0.  The order of the
     nodes is the same as that in the creation sequence.
     """
+    if not creation_sequence:
+        return []
+
     # Turn input sequence into a labeled creation sequence
     first = creation_sequence[0]
     if isinstance(first, str):  # creation sequence

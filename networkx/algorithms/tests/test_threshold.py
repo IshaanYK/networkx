@@ -195,6 +195,9 @@ class TestGeneratorThreshold:
         ws = [s / 12 for s in [6, 6, 5, 7, 4, 4, 4, 8, 3, 9, 2, 10, 1, 11]]
         assert sum(abs(c - d) for c, d in zip(wseq, ws)) < 1e-14
 
+        assert nxt.creation_sequence_to_weights([]) == []
+        assert nxt.creation_sequence_to_weights("") == []
+
     def test_finding_routines(self):
         G = nx.Graph({1: [2], 2: [3], 3: [4], 4: [5], 5: [6]})
         G.add_edge(2, 4)
