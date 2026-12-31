@@ -67,3 +67,6 @@ class AllShortestPathsGrid:
     def time_all_shortest_paths(self, N):
         for _ in nx.all_shortest_paths(self.G, self.source, self.target):
             pass
+
+    def time_shortest_path(self, N):
+        _ = nx.shortest_path(self.G, self.source, self.target)

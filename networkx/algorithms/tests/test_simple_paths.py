@@ -218,6 +218,11 @@ def test_all_simple_paths_corner_cases():
     assert list(nx.all_simple_paths(nx.path_graph(9), 0, 8, 0)) == []
 
 
+def test_shortest_path_matches_simple_path():
+    G = nx.path_graph(4)
+    assert nx.shortest_path(G, 0, 3) == [0, 1, 2, 3]
+
+
 def test_all_simple_paths_source_in_targets():
     # See GitHub issue #6690.
     G = nx.path_graph(3)
