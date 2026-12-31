@@ -46,7 +46,7 @@ def k_components(G, min_density=0.95):
     Raises
     ------
     NetworkXNotImplemented
-        If G is directed.
+        If G is directed or a multigraph.
 
     Examples
     --------
