@@ -27,6 +27,7 @@ __all__ = [
     "optimize_graph_edit_distance",
     "optimize_edit_paths",
     "simrank_similarity",
+    "simrank_star_similarity",
     "panther_similarity",
     "panther_vector_similarity",
     "generate_random_paths",
@@ -1330,6 +1331,131 @@ def simrank_similarity(
     x = _simrank_similarity_numpy(
         G, s_indx, t_indx, importance_factor, max_iterations, tolerance
     )
+
+    if source is not None and target is not None:
+        return float(x[s_indx, t_indx])
+    if source is not None:
+        return {nodelist[i]: float(x[s_indx, i]) for i in range(len(nodelist))}
+    return {
+        nodelist[i]: {nodelist[j]: float(x[i, j]) for j in range(len(nodelist))}
+        for i in range(len(nodelist))
+    }
+
+
+@nx._dispatchable
+def simrank_star_similarity(
+    G,
+    source=None,
+    target=None,
+    importance_factor=0.9,
+    max_iterations=100,
+    tolerance=1e-4,
+):
+    """Returns the SimRank* similarity of nodes in the graph ``G``.
+
+    SimRank* generalizes SimRank by summing over asymmetric in-link walk
+    lengths rather than only equal-length symmetric paths, avoiding
+    zero-similarity scores for related nodes without centered paths [1]_.
+
+    Parameters
+    ----------
+    G : NetworkX graph
+        A NetworkX graph.
+
+    source : node, optional
+        If specified, return similarities from ``source`` to nodes in ``G``.
+
+    target : node, optional
+        If both ``source`` and ``target`` are specified, return the scalar
+        similarity between ``source`` and ``target``.
+
+    importance_factor : float, optional (default=0.9)
+        Decay factor between 0 and 1.
+
+    max_iterations : int, optional (default=100)
+        Maximum number of fixed-point iterations.
+
+    tolerance : float, optional (default=1e-4)
+        Convergence threshold on the maximum absolute change between iterations.
+
+    Returns
+    -------
+    similarity : dict or float
+        Nested dict of all-pairs similarities, dict from ``source`` to target
+        similarities, or float similarity for ``(source, target)``.
+
+    Raises
+    ------
+    NodeNotFound
+        If ``source`` or ``target`` is not in ``G``.
+    ExceededMaxIterations
+        If convergence is not reached within ``max_iterations``.
+
+    References
+    ----------
+    .. [1] W. Yu, J. McCann, X. Lin, and Q. Zhang,
+           "SimRank*: A General Landmark-Based Similarity Measure
+           on Information Graphs", VLDBJ, 2019.
+    """
+    import numpy as np
+
+    nodelist = list(G)
+    if source is not None:
+        if source not in nodelist:
+            raise nx.NodeNotFound(f"Source node {source} not in G")
+        s_indx = nodelist.index(source)
+    else:
+        s_indx = None
+
+    if target is not None:
+        if target not in nodelist:
+            raise nx.NodeNotFound(f"Target node {target} not in G")
+        t_indx = nodelist.index(target)
+    else:
+        t_indx = None
+
+    n = len(nodelist)
+    if n == 0:
+        if source is not None and target is not None:
+            return 0.0
+        if source is not None:
+            return {}
+        return {}
+
+    # Build column-stochastic in-neighbor transition matrix Q where Q[u, v] = 1/|I(v)|
+    # for each predecessor u of v.
+    Q = np.zeros((n, n), dtype=float)
+    for idx, node in enumerate(nodelist):
+        preds = list(G.predecessors(node)) if G.is_directed() else list(G.neighbors(node))
+        if preds:
+            weight = 1.0 / len(preds)
+            for pred in preds:
+                Q[nodelist.index(pred), idx] = weight
+
+    eye = np.eye(n, dtype=float)
+    sim = eye.copy()
+    scale = 0.5 * importance_factor
+    base = (1.0 - importance_factor) * eye
+
+    for _ in range(max_iterations):
+        new_sim = scale * (Q @ sim + sim @ Q.T) + base
+        if np.max(np.abs(new_sim - sim)) <= tolerance:
+            sim = new_sim
+            break
+        sim = new_sim
+    else:
+        raise nx.ExceededMaxIterations(
+            f"simrank_star_similarity did not converge within {max_iterations} iterations."
+        )
+
+    if s_indx is not None and t_indx is not None:
+        return float(sim[s_indx, t_indx])
+    if s_indx is not None:
+        return {nodelist[i]: float(sim[s_indx, i]) for i in range(n)}
+    return {
+        nodelist[i]: {nodelist[j]: float(sim[i, j]) for j in range(n)}
+        for i in range(n)
+    }
 
     if isinstance(x, np.ndarray):
         if x.ndim == 1:

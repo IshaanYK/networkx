@@ -668,6 +668,16 @@ class TestSimilarity:
         actual = simrank_similarity(G, importance_factor=0.8, source=0)
         assert expected == pytest.approx(actual, abs=1e-2)
 
+    def test_simrank_star_avoids_zero_similarity(self):
+        # Common ancestor 0 reaches 1 at distance 1 and 2 at distance 2 (asymmetric lengths).
+        G = nx.DiGraph([(0, 1), (1, 2)])
+        assert nx.simrank_similarity(G, source=1, target=2) == 0.0
+        star_score = nx.simrank_star_similarity(G, source=1, target=2)
+        assert star_score > 0.0
+
+        with pytest.raises(nx.NodeNotFound):
+            nx.simrank_star_similarity(G, source="missing")
+
     @pytest.mark.parametrize("simrank_similarity", simrank_algs)
     def test_simrank_noninteger_nodes(self, simrank_similarity):
         G = nx.cycle_graph(5)
